@@ -1,0 +1,28 @@
+@page
+@model MyPersonalSite.Pages.ChatModel
+@{
+    ViewData["Title"] = "Chat";
+}
+
+<script id="app-config" type="application/json">
+{
+    "matchId": "@Model.MatchId",
+    "currentUserId": "@Model.CurrentUserId"
+}
+</script>
+
+@if (Model.MatchId != null)
+{
+    <div id="app"></div>
+}
+else
+{
+    <div class="d-flex justify-content-center align-items-center" style="min-height: 60vh;">
+        <p class="text-muted">You don't have an active match yet. Check back soon!</p>
+    </div>
+}
+
+@section Scripts {
+    <link rel="stylesheet" href="~/vue-dist/assets/index.css" />
+    <script type="module" src="~/vue-dist/assets/app.js"></script>
+}

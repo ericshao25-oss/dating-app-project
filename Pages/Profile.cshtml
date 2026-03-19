@@ -1,0 +1,157 @@
+@page
+@model MyPersonalSite.Pages.ProfileModel
+@{
+    ViewData["Title"] = "Profile";
+}
+
+<div class="row g-0" style="min-height: 80vh;">
+    <div class="col-md-4 d-none d-md-block p-0 position-relative">
+        <img id="layoutPreview"
+             src="@Model.ProfilePictureUrl"
+             alt="Your profile picture"
+             class="w-100 h-100"
+             style="object-fit: cover;" />
+    </div>
+
+    <div class="col-md-8 d-flex flex-column justify-content-center px-4 px-md-5 py-4">
+        <h2 class="mb-1">Edit your profile</h2>
+        <p class="text-muted mb-4">Your changes are visible to potential matches immediately.</p>
+
+        @if (!ModelState.IsValid && ModelState.ErrorCount > 0)
+        {
+            <div class="alert alert-danger">
+                @foreach (var error in ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <div>@error.ErrorMessage</div>
+                }
+            </div>
+        }
+
+        <form method="post" id="profileForm" novalidate>
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Profile picture URL</label>
+                <div class="d-flex gap-3 align-items-start">
+                    <div class="flex-grow-1">
+                        <input asp-for="ProfilePictureUrl"
+                               type="url"
+                               class="form-control"
+                               placeholder="https://example.com/your-photo.jpg"
+                               id="profilePictureUrl" />
+                        <div class="form-text">Paste a direct link to your photo.</div>
+                    </div>
+                    <img id="profilePicturePreview"
+                         src="@Model.ProfilePictureUrl"
+                         alt="Preview"
+                         style="width:72px;height:72px;object-fit:cover;border-radius:50%;border:2px solid #dee2e6;
+                                display:@(string.IsNullOrEmpty(Model.ProfilePictureUrl) ? "none" : "block");" />
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label fw-semibold">Bio</label>
+                <textarea asp-for="Bio"
+                          class="form-control"
+                          rows="4"
+                          maxlength="500"
+                          placeholder="Write a short bio about yourself..."></textarea>
+                <div class="form-text text-end"><span id="bioCount">@Model.Bio.Length</span>/500</div>
+            </div>
+
+            <hr class="my-4" />
+            <p class="fw-semibold mb-3">Select three prompts and write your answers.</p>
+
+            @{
+                var selections = new[] { Model.PromptOneSelection, Model.PromptTwoSelection, Model.PromptThreeSelection };
+                var responses  = new[] { Model.PromptOneResponse,  Model.PromptTwoResponse,  Model.PromptThreeResponse  };
+                var names      = new[] { ("PromptOneSelection",   "PromptOneResponse"),
+                                         ("PromptTwoSelection",   "PromptTwoResponse"),
+                                         ("PromptThreeSelection", "PromptThreeResponse") };
+            }
+
+            @for (int i = 0; i < 3; i++)
+            {
+                var (selName, resName) = names[i];
+                var currentSelection  = selections[i];
+                var currentResponse   = responses[i];
+
+                <div class="mb-4 prompt-block">
+                    <label class="form-label fw-semibold">Prompt @(i + 1)</label>
+                    <select name="@selName" class="form-select prompt-select mb-2">
+                        <option value="-1">— Choose a prompt —</option>
+                        @for (int p = 0; p < CreateProfileModel.Prompts.Length; p++)
+                        {
+                            if (p == currentSelection)
+                            {
+                                <option value="@p" selected>@CreateProfileModel.Prompts[p]</option>
+                            }
+                            else
+                            {
+                                <option value="@p">@CreateProfileModel.Prompts[p]</option>
+                            }
+                        }
+                    </select>
+                    <textarea name="@resName"
+                              class="form-control"
+                              rows="2"
+                              maxlength="300"
+                              placeholder="Your answer...">@currentResponse</textarea>
+                </div>
+            }
+
+            <div class="d-grid mt-3">
+                <button type="submit" class="btn btn-primary btn-lg">Save changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    const profilePictureInput   = document.getElementById('profilePictureUrl');
+    const profilePicturePreview = document.getElementById('profilePicturePreview');
+    const layoutPreview         = document.getElementById('layoutPreview');
+
+    profilePictureInput.addEventListener('input', () => {
+        const url = profilePictureInput.value.trim();
+        if (url) {
+            profilePicturePreview.src     = url;
+            layoutPreview.src             = url;
+            profilePicturePreview.style.display = 'block';
+        } else {
+            profilePicturePreview.style.display = 'none';
+        }
+    });
+
+    const bioTextarea = document.querySelector('textarea[name="Bio"]');
+    const bioCount    = document.getElementById('bioCount');
+    bioTextarea.addEventListener('input', () => {
+        bioCount.textContent = bioTextarea.value.length;
+    });
+
+    document.getElementById('profileForm').addEventListener('submit', function (e) {
+        const bio        = bioTextarea.value.trim();
+        const selects    = [...document.querySelectorAll('.prompt-select')];
+        const selections = selects.map(s => parseInt(s.value));
+        const textareas  = ['PromptOneResponse', 'PromptTwoResponse', 'PromptThreeResponse']
+                            .map(n => document.querySelector(`textarea[name="${n}"]`).value.trim());
+
+        const profilePicUrl = profilePictureInput.value.trim();
+        if (!profilePicUrl) { e.preventDefault(); showError('Please provide a profile picture URL.'); return; }
+        if (!bio)           { e.preventDefault(); showError('Please write a bio before saving.'); return; }
+        if (selections.some(v => v < 0)) { e.preventDefault(); showError('Please select a prompt for each section.'); return; }
+        if (new Set(selections).size !== 3) { e.preventDefault(); showError('Please select three different prompts.'); return; }
+        if (textareas.some(r => !r))  { e.preventDefault(); showError('Please answer all three prompts.'); }
+    });
+
+    function showError(message) {
+        let alert = document.querySelector('.alert-danger');
+        if (!alert) {
+            alert = document.createElement('div');
+            alert.className = 'alert alert-danger';
+            document.getElementById('profileForm').prepend(alert);
+        }
+        alert.textContent = message;
+        alert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+</script>
+}

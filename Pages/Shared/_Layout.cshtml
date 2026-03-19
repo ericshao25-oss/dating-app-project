@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MyPersonalSite</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MyPersonalSite.styles.css" asp-append-version="true" />
+    <style>
+        .main-nav {
+            display: flex;
+            width: 100%;
+            border-bottom: 1px solid #e5e7eb;
+            background: #fff;
+        }
+
+        .main-nav a {
+            flex: 1;
+            text-align: center;
+            padding: 1rem 0;
+            font-weight: 600;
+            font-size: 0.9375rem;
+            color: #6b7280;
+            text-decoration: none;
+            border-bottom: 3px solid transparent;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .main-nav a:hover {
+            color: #111;
+        }
+
+        .main-nav a.active {
+            color: #6366f1;
+            border-bottom-color: #6366f1;
+        }
+
+        .main-nav a + a {
+            border-left: 1px solid #e5e7eb;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="main-nav">
+            <a asp-page="/YourDaily"
+               class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/YourDaily" ? "active" : "")">
+                Your Daily
+            </a>
+            <a asp-page="/Profile"
+               class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Profile" ? "active" : "")">
+                Profile
+            </a>
+            <a asp-page="/Chat"
+               class="@(ViewContext.RouteData.Values["page"]?.ToString() == "/Chat" ? "active" : "")">
+                Chat
+            </a>
+        </nav>
+    </header>
+
+    <div class="container-fluid px-0">
+        <main role="main">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

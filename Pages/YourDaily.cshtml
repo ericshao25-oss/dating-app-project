@@ -1,0 +1,133 @@
+@page
+@model MyPersonalSite.Pages.YourDailyModel
+@{
+    ViewData["Title"] = "Your Daily";
+}
+
+@if (Model.DailyProfile == null || Model.DailyUser == null || Model.CurrentMatch == null)
+{
+    <div class="d-flex justify-content-center align-items-center" style="min-height: 80vh;">
+        <p class="text-muted">No potential matches available right now. Check back soon!</p>
+    </div>
+}
+else
+{
+    <div class="d-flex flex-column" style="min-height: 80vh;">
+
+        <div class="row g-0 flex-grow-1">
+            <div class="col-md-4 d-none d-md-block p-0 position-relative">
+                <img src="@Model.DailyProfile.ProfilePictureUrl"
+                     alt="@Model.DailyUser.DisplayName"
+                     class="w-100 h-100"
+                     style="object-fit: cover;" />
+                <div class="position-absolute bottom-0 start-0 w-100 p-3"
+                     style="background: linear-gradient(transparent, rgba(0,0,0,0.55));">
+                    <h3 class="text-white mb-0 fw-bold">@Model.DailyUser.DisplayName</h3>
+                </div>
+            </div>
+
+            <div class="col-md-8 d-flex flex-column justify-content-center px-4 px-md-5 py-4"
+                 style="overflow-y: auto; max-height: 75vh;">
+
+                <div class="d-flex d-md-none align-items-center gap-3 mb-4">
+                    <img src="@Model.DailyProfile.ProfilePictureUrl"
+                         alt="@Model.DailyUser.DisplayName"
+                         style="width:72px;height:72px;object-fit:cover;border-radius:50%;border:2px solid #e5e7eb;" />
+                    <h3 class="mb-0 fw-bold">@Model.DailyUser.DisplayName</h3>
+                </div>
+
+                <div class="mb-4">
+                    <p class="text-muted mb-1" style="font-size:0.8rem;text-transform:uppercase;letter-spacing:.05em;">About</p>
+                    <p class="mb-0">@Model.DailyProfile.Bio</p>
+                </div>
+
+                <hr class="my-3" />
+
+                @{
+                    var prompts = new[]
+                    {
+                        (CreateProfileModel.Prompts[Model.DailyProfile.PromptOneSelection],   Model.DailyProfile.PromptOneResponse),
+                        (CreateProfileModel.Prompts[Model.DailyProfile.PromptTwoSelection],   Model.DailyProfile.PromptTwoResponse),
+                        (CreateProfileModel.Prompts[Model.DailyProfile.PromptThreeSelection], Model.DailyProfile.PromptThreeResponse),
+                    };
+                }
+                @foreach (var (prompt, response) in prompts)
+                {
+                    <div class="mb-4">
+                        <p class="text-muted mb-1" style="font-size:0.8rem;text-transform:uppercase;letter-spacing:.05em;">@prompt</p>
+                        <p class="mb-0">@response</p>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="border-top bg-white py-3 px-4 d-flex align-items-center justify-content-center gap-4">
+            @if (Model.HasCurrentUserAccepted)
+            {
+                <p class="text-muted mb-0">Waiting for @Model.DailyUser.DisplayName to respond&hellip;</p>
+            }
+            else if(Model.CurrentMatch.Status == Models.MatchStatus.Active)
+            {
+                <p class="text-muted mb-0">Matched!</p>
+                <button id="unmatchBtn"
+                        class="btn btn-outline-danger rounded-circle d-flex align-items-center justify-content-center"
+                        style="width:56px;height:56px;font-size:1.5rem;"
+                        title="Unmatch">
+                    &#x2715;
+                </button>
+            }
+            else
+            {
+                <button id="declineBtn"
+                        class="btn btn-outline-danger rounded-circle d-flex align-items-center justify-content-center"
+                        style="width:56px;height:56px;font-size:1.5rem;"
+                        title="Decline">
+                    &#x2715;
+                </button>
+
+                <button id="acceptBtn"
+                        class="btn btn-success rounded-circle d-flex align-items-center justify-content-center"
+                        style="width:56px;height:56px;font-size:1.5rem;"
+                        title="Accept">
+                    &#x2713;
+                </button>
+            }
+        </div>
+    </div>
+
+    <script>
+        const matchId = '@Model.CurrentMatch.Id';
+
+        async function sendDecision(action) {
+            const res = await fetch(`/api/match/${matchId}/${action}`, {
+                method: 'POST',
+                credentials: 'include'
+            });
+
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}));
+                alert(body.error ?? 'Something went wrong. Please try again.');
+                return;
+            }
+
+            const { status } = await res.json();
+
+            if (action === 'decline' || status === 'Inactive') {
+                window.location.reload();
+            } else if (status === 'Active') {
+                window.location.href = '/Chat';
+            } else {
+                // UserOneAccepted or UserTwoAccepted — current user just accepted, waiting
+                window.location.reload();
+            }
+        }
+
+        document.getElementById('acceptBtn')?.addEventListener('click', () => sendDecision('accept'));
+        document.getElementById('declineBtn')?.addEventListener('click', () => sendDecision('decline'));
+        document.getElementById('unmatchBtn')?.addEventListener('click', () => {
+            if (confirm('Are you sure you want to unmatch? This will end your chat and remove the match.')) {
+                sendDecision('decline');
+            }
+        });
+    </script>
+}
